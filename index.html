@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html>
+
+<head>
+  <meta charset="utf-8">
+  <title>Compteurs Salaire - Dog Cozy</title>
+
+  <style>
+    body {
+      margin: 0;
+      padding: 0;
+      height: 100vh;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      font-family: "Comic Sans MS", "Segoe UI", sans-serif;
+      background: #f7e8ce;
+      background-image: url("https://upload.wikimedia.org/wikipedia/commons/thumb/0/08/Paw-print.svg/1200px-Paw-print.svg.png");
+      background-repeat: repeat;
+      background-size: 120px;
+      opacity: 0.98;
+    }
+
+    .container {
+      background: rgba(255, 248, 234, 0.9);
+      padding: 30px 60px;
+      border-radius: 25px;
+      box-shadow: 0 0 25px rgba(139, 105, 74, 0.4);
+      text-align: center;
+      border: 3px solid #c49a6c;
+      width: 460px;
+    }
+
+    #dog {
+      font-size: 90px;
+      animation: tail-wag 0.5s infinite alternate ease-in-out;
+    }
+
+    @keyframes tail-wag {
+      0% {
+        transform: rotate(0deg);
+      }
+
+      100% {
+        transform: rotate(20deg);
+      }
+    }
+
+    .compteur {
+      font-size: 50px;
+      font-weight: bold;
+      color: #6f4e37;
+      text-shadow: 1px 1px 2px #d6b68a;
+      margin-top: 10px;
+    }
+
+    .label {
+      font-size: 22px;
+      color: #6f4e37;
+      margin-top: 16px;
+    }
+  </style>
+</head>
+
+<body>
+
+  <div class="container">
+    <div id="dog">🐶</div>
+
+    <div class="label">Salaire aujourd’hui</div>
+    <div id="today" class="compteur">0.0000 €</div>
+
+    <div class="label">Salaire cette semaine</div>
+    <div id="week" class="compteur">0.0000 €</div>
+
+    <div class="label">Salaire ce mois</div>
+    <div id="month" class="compteur">0.0000 €</div>
+  </div>
+
+  <script>
+    const taux = 0.0034; // euros par seconde
+
+    function estWeekend(date) {
+      const d = date.getDay();
+      return d === 6 || d === 0; // 6 = samedi, 0 = dimanche
+    }
+
+    function dureeTravailJournaliere(dateStart, dateEnd) {
+      let total = 0;
+
+      let day = new Date(dateStart);
+
+      while (day < dateEnd) {
+        const jour = day.getDay();
+
+        if (jour !== 6 && jour !== 0) {
+          const startDay = new Date(day);
+          startDay.setHours(8, 0, 0, 0);
+
+          const endDay = new Date(day);
+          endDay.setHours(18, 0, 0, 0);
+
+          const realStart = day > startDay ? day : startDay;
+          const realEnd = dateEnd < endDay ? dateEnd : endDay;
+
+          if (realStart < realEnd) {
+            total += (realEnd - realStart) / 1000;
+          }
+        }
+
+        day.setDate(day.getDate() + 1);
+        day.setHours(0, 0, 0, 0);
+      }
+
+      return total * taux;
+    }
+
+    function update() {
+      const now = new Date();
+
+      // ---------------- JOURNALIER ----------------
+      if (estWeekend(now)) {
+        document.getElementById("today").textContent = "0.0000 €";
+      } else {
+        const debut = new Date(now);
+        debut.setHours(8, 0, 0, 0);
+
+        const fin = new Date(now);
+        fin.setHours(18, 0, 0, 0);
+
+        let salaireToday = 0;
+        if (now <= debut) salaireToday = 0;
+        else if (now >= fin) salaireToday = dureeTravailJournaliere(debut, fin);
+        else salaireToday = dureeTravailJournaliere(debut, now);
+
+        document.getElementById("today").textContent = salaireToday.toFixed(4).replace('.', ',') + " €";
+      }
+
+      // ---------------- HEBDOMADAIRE ----------------
+      const semaineDebut = new Date(now);
+      const jour = semaineDebut.getDay();
+      const decal = (jour === 0 ? 6 : jour - 1);
+      semaineDebut.setDate(now.getDate() - decal);
+      semaineDebut.setHours(0, 0, 0, 0);
+
+      const salaireWeek = dureeTravailJournaliere(semaineDebut, now);
+      document.getElementById("week").textContent = salaireWeek.toFixed(4).replace('.', ',') + " €";
+
+      // ---------------- MENSUEL ----------------
+      const moisDebut = new Date(now.getFullYear(), now.getMonth(), 1, 0, 0, 0);
+      const salaireMonth = dureeTravailJournaliere(moisDebut, now);
+      document.getElementById("month").textContent = salaireMonth.toFixed(4).replace('.', ',') + " €";
+
+      requestAnimationFrame(update);
+    }
+
+    requestAnimationFrame(update);
+  </script>
+
+</body>
+
+</html>
